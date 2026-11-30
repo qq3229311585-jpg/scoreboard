@@ -1353,6 +1353,218 @@
     html[data-colormode="light"] .menu-item { color:#1c1c1e; border-bottom-color:rgba(0,0,0,.08); }
     html[data-colormode="light"] .menu-item.danger { color:#FF3B30; }
     html[data-colormode="light"] .menu-item:active { background:rgba(0,0,0,.06); }
+
+    /* ══════════════════════════════════════════════
+       v3 设计层：统一的颜色 / 圆角 / 字体 token，
+       以及专业数据面板（.pv-*）。放在最后，只做覆盖。
+    ══════════════════════════════════════════════ */
+    :root {
+      --c-a: var(--line-a, var(--clr-a));
+      --c-b: var(--line-b, var(--clr-b));
+      --sf:  rgba(255,255,255,.055);   /* 卡片底 */
+      --sf2: rgba(255,255,255,.09);    /* 卡片内二级底 */
+      --bd:  rgba(255,255,255,.07);    /* 发丝线 */
+      --tx:  rgba(255,255,255,.94);
+      --tx2: rgba(255,255,255,.62);
+      --tx3: rgba(255,255,255,.38);
+      --r-lg: 18px; --r-md: 14px; --r-sm: 10px;
+      --shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 8px 24px rgba(0,0,0,.18);
+      --num: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      --hot: #FFD60A;
+    }
+    html[data-colormode="light"] {
+      --sf:  #ffffff;
+      --sf2: rgba(0,0,0,.04);
+      --bd:  rgba(0,0,0,.07);
+      --tx:  rgba(0,0,0,.88);
+      --tx2: rgba(0,0,0,.58);
+      --tx3: rgba(0,0,0,.38);
+      --shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05);
+      --hot: #C88A00;
+    }
+    body { -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1; }
+
+    /* 数字统一用圆体 + 等宽数字，比分跳动时不晃 */
+    .p-score, .h-vs-score, .ov-big-val, .set-score, .step-val, #winScore,
+    .matchup-detail-major, .h-stat-val { font-family: var(--num); font-variant-numeric: tabular-nums; }
+    .p-score { letter-spacing: -.04em; text-shadow: 0 6px 30px rgba(0,0,0,.18); }
+
+    /* 首页 */
+    #homeLogo { letter-spacing: -.03em; }
+    .home-btn, #homeSettingsBtn { border-radius: var(--r-lg); }
+
+    /* 设置页：卡片统一 */
+    #teamsCard, #rulesCard { border-radius: var(--r-lg); box-shadow: var(--shadow); border: 1px solid var(--bd); }
+    #startBtn { border-radius: var(--r-lg); padding: 15px; font-size: 17px; box-shadow: 0 10px 24px rgba(0,0,0,.22); }
+
+    /* 首局发球：两段选择 */
+    .seg2 { display: inline-flex; padding: 2px; border-radius: 9px; background: var(--sf2); gap: 2px; }
+    .seg2 button {
+      border: none; background: none; color: var(--tx2); cursor: pointer;
+      font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 7px;
+      transition: background .15s, color .15s;
+    }
+    .seg2 button.on { background: rgba(255,255,255,.16); color: var(--tx); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+    .seg2 button[data-s="0"].on { box-shadow: inset 0 -2px 0 var(--clr-a), 0 1px 3px rgba(0,0,0,.2); }
+    .seg2 button[data-s="1"].on { box-shadow: inset 0 -2px 0 var(--clr-b), 0 1px 3px rgba(0,0,0,.2); }
+    html[data-colormode="light"] .seg2 button.on { background: #fff; }
+
+    /* 比赛页：局面提示徽章 */
+    #statusPill { font-size: 12px; padding: 5px 12px; transition: background .2s, color .2s; }
+    #statusPill[data-tone="tight"] { color: rgba(255,255,255,.88); background: rgba(0,0,0,.55); }
+    #statusPill[data-tone="game"]  { color: #1a1400; background: rgba(255,214,10,.92); }
+    #statusPill[data-tone="match"] { color: #fff; background: rgba(255,59,48,.92); box-shadow: 0 0 0 3px rgba(255,59,48,.25); animation: pv-pulse 1.6s ease-in-out infinite; }
+    @keyframes pv-pulse { 50% { box-shadow: 0 0 0 7px rgba(255,59,48,0); } }
+    .serve-pip { width: 9px; height: 9px; box-shadow: 0 0 10px rgba(255,214,10,.7); }
+
+    /* 历史 / 详情 / 总览卡片 */
+    .h-card, .d-card, .ov-card, .insight-card, .matchup-card, .matchup-detail-card {
+      border: 1px solid var(--bd); box-shadow: var(--shadow);
+    }
+    .h-card { border-radius: var(--r-lg); }
+    .d-card, .ov-card, .insight-card { border-radius: var(--r-md); }
+    .d-section-title, .ov-section-title { letter-spacing: .12em; }
+    .insight-card { position: relative; overflow: hidden; }
+    .insight-card::before {
+      content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+      background: linear-gradient(var(--c-a), var(--c-b));
+    }
+
+    /* ── 专业数据面板 ── */
+    .pv { color: var(--tx); }
+    .pv-section { margin-bottom: 22px; }
+    .pv-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .pv-title { font-size: 11px; font-weight: 700; color: var(--tx3); letter-spacing: .12em; text-transform: uppercase; }
+    .pv-legend { font-size: 11px; color: var(--tx3); display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+    .pv-legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-left: 6px; }
+    .pv-card {
+      background: var(--sf); border: 1px solid var(--bd); border-radius: var(--r-md);
+      box-shadow: var(--shadow); padding: 12px 14px; list-style: none;
+    }
+    .pv-caption { font-size: 11.5px; line-height: 1.6; color: var(--tx3); margin-top: 10px; }
+    .pv-caption b { font-weight: 700; }
+    .pv-tag {
+      display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: var(--sf2); color: var(--tx2); margin-left: 6px; white-space: nowrap;
+    }
+    .pv-note {
+      font-size: 11.5px; line-height: 1.6; color: var(--tx3); padding: 10px 14px; margin: -6px 0 22px;
+      border-radius: var(--r-sm); background: var(--sf2);
+    }
+
+    /* 头部 */
+    .pv-hero {
+      position: relative; margin: 4px 0 18px; padding: 18px 16px 14px; border-radius: var(--r-lg);
+      background: var(--sf);
+      background:
+        radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c-a) 30%, transparent), transparent 60%),
+        radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--c-b) 30%, transparent), transparent 60%),
+        var(--sf);
+      border: 1px solid var(--bd); box-shadow: var(--shadow); text-align: center; overflow: hidden;
+    }
+    .pv-hero-badge { font-size: 11px; color: var(--tx3); margin-bottom: 8px; }
+    .pv-hero-row { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 10px; }
+    .pv-side { display: flex; align-items: center; gap: 7px; min-width: 0; justify-content: flex-start; }
+    .pv-side.right { justify-content: flex-end; }
+    .pv-side.lose { opacity: .55; }
+    .pv-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .pv-name { font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .pv-crown { font-size: 10px; font-weight: 800; color: #1a1400; background: var(--hot); border-radius: 5px; padding: 1px 5px; flex-shrink: 0; }
+    .pv-major { font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 34px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+    .pv-chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .pv-chip {
+      font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 700;
+      padding: 4px 9px; border-radius: 8px; background: var(--sf2); color: var(--tx2);
+      display: inline-flex; align-items: baseline; gap: 2px;
+    }
+    .pv-chip em { font-style: normal; font-size: 10px; color: var(--tx3); margin-right: 4px; font-weight: 600; }
+    .pv-chip span { opacity: .5; margin: 0 1px; }
+    .pv-chip.is-a { box-shadow: inset 2px 0 0 var(--c-a); }
+    .pv-chip.is-b { box-shadow: inset -2px 0 0 var(--c-b); }
+    .pv-meta { font-size: 12px; color: var(--tx3); margin-top: 10px; }
+
+    /* 技术统计对比行 */
+    .pv-cmp-list { padding: 6px 14px 12px; }
+    .pv-cmp { padding: 9px 0 8px; border-bottom: 1px solid var(--bd); }
+    .pv-cmp:last-of-type { border-bottom: none; }
+    .pv-cmp-top { display: grid; grid-template-columns: minmax(64px,1fr) auto minmax(64px,1fr); align-items: baseline; gap: 8px; }
+    .pv-cmp-l { font-size: 12px; color: var(--tx2); text-align: center; white-space: nowrap; }
+    .pv-cmp-v {
+      font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 700;
+      color: var(--tx2); display: flex; align-items: baseline; gap: 5px;
+    }
+    .pv-cmp-v.right { justify-content: flex-end; }
+    .pv-cmp-v.lead { color: var(--tx); }
+    .pv-cmp-v small { font-size: 10.5px; font-weight: 600; color: var(--tx3); }
+    .pv-cmp-bar { display: flex; height: 5px; border-radius: 3px; overflow: hidden; margin-top: 6px; gap: 2px; }
+    .pv-cmp-bar span { display: block; height: 100%; border-radius: 3px; min-width: 2px; transition: width .4s ease; }
+    .pv-help { margin-top: 10px; font-size: 11.5px; color: var(--tx3); }
+    .pv-help summary { cursor: pointer; color: var(--tx2); font-weight: 600; list-style: none; }
+    .pv-help summary::-webkit-details-marker { display: none; }
+    .pv-help summary::after { content: " ›"; }
+    .pv-help[open] summary::after { content: " ⌄"; }
+    .pv-help p { line-height: 1.65; margin-top: 6px; }
+
+    /* 图表 */
+    .pv-chart { padding: 10px 10px 10px; }
+    .pv-svg { width: 100%; height: auto; display: block; overflow: visible; }
+
+    /* 关键球 */
+    .pv-keys { padding: 4px 14px; }
+    .pv-key { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--bd); }
+    .pv-key:last-child { border-bottom: none; }
+    .pv-key-no { width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .pv-key-body { flex: 1; min-width: 0; }
+    .pv-key-top { font-size: 14px; display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+    .pv-key-top b { font-family: var(--num); font-variant-numeric: tabular-nums; }
+    .pv-key-sub { font-size: 12px; color: var(--tx3); margin-top: 3px; line-height: 1.5; }
+    .pv-key-lev { font-family: var(--num); font-size: 18px; font-weight: 800; color: var(--tx2); text-align: right; display: flex; flex-direction: column; align-items: flex-end; line-height: 1; }
+    .pv-key-lev small { font-size: 9.5px; font-weight: 600; color: var(--tx3); margin-top: 3px; }
+
+    /* 分局拆解 */
+    .pv-games { padding: 4px 14px; }
+    .pv-game { padding: 12px 0; border-bottom: 1px solid var(--bd); }
+    .pv-game:last-child { border-bottom: none; }
+    .pv-game-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .pv-game-no { font-size: 12px; font-weight: 700; color: var(--tx3); }
+    .pv-game-score { font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 800; color: var(--tx2); }
+    .pv-game-score i { font-style: normal; opacity: .4; margin: 0 3px; }
+    .pv-game-flags { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+    .pv-game-flags .pv-tag { margin-left: 0; }
+    .pv-game-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+    .pv-game-grid > div { background: var(--sf2); border-radius: var(--r-sm); padding: 8px 6px; text-align: center; min-width: 0; }
+    .pv-game-grid b { display: block; font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 700; white-space: nowrap; }
+    .pv-game-grid span { display: block; font-size: 10.5px; color: var(--tx3); margin-top: 3px; white-space: nowrap; }
+
+    /* 指标块 */
+    .pv-kpis { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+    .pv-kpis > div { background: var(--sf2); border-radius: var(--r-sm); padding: 10px; }
+    .pv-kpis b { display: block; font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 800; }
+    .pv-kpis span { display: block; font-size: 11px; color: var(--tx3); margin-top: 4px; }
+
+    /* 实力推算 */
+    .pv-strength-big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .pv-strength-big b { font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 34px; font-weight: 800; line-height: 1; }
+    .pv-strength-big span { font-size: 13px; color: var(--tx2); }
+    .pv-gauge { position: relative; height: 8px; border-radius: 4px; background: var(--sf2); margin-top: 14px; }
+    .pv-gauge-range { position: absolute; top: 0; bottom: 0; border-radius: 4px; opacity: .55; }
+    .pv-gauge-pin { position: absolute; top: -4px; width: 3px; height: 16px; border-radius: 2px; background: var(--tx); transform: translateX(-50%); }
+    .pv-gauge-mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--tx3); }
+
+    /* 等级分 */
+    .pv-ov { margin-top: 4px; }
+    .pv-elo { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--bd); }
+    .pv-elo:last-of-type { border-bottom: none; }
+    .pv-elo-rank { width: 20px; font-family: var(--num); font-weight: 800; color: var(--tx3); text-align: center; }
+    .pv-elo:nth-child(1) .pv-elo-rank { color: var(--hot); }
+    .pv-elo-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pv-elo-rec { font-size: 11.5px; color: var(--tx3); }
+    .pv-elo-val { font-family: var(--num); font-variant-numeric: tabular-nums; font-weight: 800; font-size: 16px; min-width: 46px; text-align: right; }
+
+    @media (prefers-reduced-motion: reduce) {
+      #statusPill[data-tone="match"] { animation: none; }
+      .pv-cmp-bar span { transition: none; }
+    }
   </style>
 </head>
 <body>
@@ -1412,6 +1624,13 @@
           <button class="step-btn" onclick="stepPt(-1)">−</button>
           <input class="step-val" id="valPt" type="number" inputmode="numeric" min="1" max="999" value="21" oninput="inputPt(this.value)" onblur="commitPtDraft()">
           <button class="step-btn" onclick="stepPt(+1)">＋</button>
+        </div>
+      </div>
+      <div class="rule-row" id="ruleServe">
+        <span class="rule-name">首局发球</span>
+        <div class="seg2" id="serveSeg">
+          <button type="button" class="on" data-s="0" onclick="setFirstServer(0)">红方</button>
+          <button type="button" data-s="1" onclick="setFirstServer(1)">蓝方</button>
         </div>
       </div>
       <div class="rule-row" id="ruleSets">
@@ -1661,6 +1880,8 @@
   </div>
 </div>
 
+<script src="analytics.js"></script>
+<script src="proview.js"></script>
 <script>
 const APP_PLATFORM = (() => {
   try {
@@ -1821,7 +2042,7 @@ const SPORT_DEFS = {
   basketball:  { ptWin:null,           setsOpts:[],                    setWin:0, label:'篮球'   },
 };
 
-let CFG = { sport:'badminton', names:['队伍 A','队伍 B'], ptWin:21, ptDeuce:20, ptMax:30, setWin:2, totalSets:3 };
+let CFG = { sport:'badminton', names:['队伍 A','队伍 B'], ptWin:21, ptDeuce:20, ptMax:30, setWin:2, totalSets:3, firstServer:0 };
 let colorMode = localStorage.getItem('sb_color_mode') || 'dark'; // 'dark' | 'light'
 let antiMistouch = localStorage.getItem('sb_anti_mistouch') === '1';
 let antiMistouchTipSeen = localStorage.getItem('sb_anti_mistouch_tip_seen') === '1';
@@ -1861,10 +2082,16 @@ function updateRulesUI() {
   const sp=CFG.sport; const hasPt=sp==='badminton'||sp==='tabletennis'; const hasSets=sp!=='basketball';
   document.getElementById('rulePoints').style.display=hasPt?'':'none';
   document.getElementById('ruleSets').style.display=hasSets?'':'none';
+  const serveRow=document.getElementById('ruleServe');
+  if(serveRow) serveRow.style.display=hasPt?'':'none';
   document.getElementById('rulesCard').style.display=(hasPt||hasSets)?'':'none';
   const hint=document.getElementById('sportHintCard');
   if(hint) hint.innerHTML=SPORT_HINTS[sp]||'';
   syncRuleInputs();
+}
+function setFirstServer(p){
+  CFG.firstServer=p===1?1:0;
+  document.querySelectorAll('#serveSeg button').forEach(b=>b.classList.toggle('on', Number(b.dataset.s)===CFG.firstServer));
 }
 function stepPt(d) {
   commitPtDraft();
@@ -2249,14 +2476,16 @@ function mkState() {
   const sp=CFG.sport;
   if(sp==='tennis')     return {...base,pts:[0,0],games:[0,0],sets:[0,0],setLog:[],serving:0,tb:false,tbPts:[0,0],setTimes:[now]};
   if(sp==='basketball') return {...base,score:[0,0],quarter:1};
-  return {...base,pts:[0,0],sets:[0,0],setNum:1,setScores:[],serving:0,setServe:0,setTimes:[now]};
+  const fs=CFG.firstServer===1?1:0;
+  return {...base,pts:[0,0],sets:[0,0],setNum:1,setScores:[],serving:fs,setServe:fs,firstServer:fs,setTimes:[now]};
 }
 
 // 记录事件
-function recordEvent(p, delta, nextScore, setIndex) {
+function recordEvent(p, delta, nextScore, setIndex, extra) {
   const elapsed = getElapsedMs();
   const last = S.events[S.events.length-1];
   S.events.push({
+    ...(extra||{}),
     p,
     delta,
     setIndex,
@@ -2277,8 +2506,15 @@ function addPt(p, opts) {
     const before=getCumScore();
     const setIndex=getCurrentSetIndex();
     const beforeSetIndex=setIndex;
+    // 回合制项目额外记下：这一球谁发的、打完后的本局比分（数据分析用）
+    let extra=null;
+    if(CFG.sport!=='tennis'){
+      const srv=S.serving;
+      const ga=S.pts[0]+(p===0?1:0), gb=S.pts[1]+(p===1?1:0);
+      extra={ srv, ga, gb };
+    }
     if(CFG.sport==='tennis') tennisPt(p); else rallyPt(p);
-    recordEvent(p, 1, [before[0] + (p===0 ? 1 : 0), before[1] + (p===1 ? 1 : 0)], setIndex);
+    recordEvent(p, 1, [before[0] + (p===0 ? 1 : 0), before[1] + (p===1 ? 1 : 0)], setIndex, extra);
     render();
     emitScoreFeedback(getCurrentSetIndex()!==beforeSetIndex || S.winner!==null ? 'set' : 'score');
   }, opts?.bypassAntiMistouch);
@@ -2391,8 +2627,8 @@ function renderRally(){
   setNum(0,S.pts[0]);setNum(1,S.pts[1]);setSub(0,'');setSub(1,'');
   setDots(0,S.sets[0],CFG.totalSets);setDots(1,S.sets[1],CFG.totalSets);
   setServe(S.serving);showBB(false);
-  const deuce=S.pts[0]>=CFG.ptDeuce&&S.pts[1]>=CFG.ptDeuce&&S.pts[0]===S.pts[1];
-  setPill(`第 ${S.setNum} 局${deuce?' · 平分':''}`);
+  const pill=rallyPillInfo();
+  setPill(pill.text, pill.tone);
 }
 function renderTennis(){
   setNum(0,S.games[0]);setNum(1,S.games[1]);
@@ -2413,9 +2649,33 @@ function renderBB(){
   setSub(0,'');setSub(1,'');
   setDots(0,0,0);setDots(1,0,0);setServe(-1);showBB(true);setPill(qLabel);
 }
+// 比赛中局面提示：局点 / 赛点 / 平分 / 间歇 / 决胜局
+function rallyPillInfo(){
+  const base=`第 ${S.setNum} 局`;
+  const SA=window.SBAnalytics;
+  if(!SA||S.winner!==null){
+    const deuce=S.pts[0]>=CFG.ptDeuce&&S.pts[1]>=CFG.ptDeuce&&S.pts[0]===S.pts[1];
+    return { text:`${base}${deuce?' · 平分':''}`, tone:'' };
+  }
+  const sit=SA.pointSituation(S.pts, S.sets, { ptWin:CFG.ptWin, ptMax:CFG.ptMax, setWin:CFG.setWin });
+  const tags=[];
+  if(sit.decider) tags.push('决胜局');
+  if(sit.matchPoint!=null) tags.push(`${CFG.names[sit.matchPoint]} 赛点`);
+  else if(sit.gamePoint!=null) tags.push(`${CFG.names[sit.gamePoint]} 局点`);
+  else if(sit.deuce) tags.push('平分');
+  const iv=Math.ceil(CFG.ptWin/2);
+  // 羽毛球：领先方刚到 11 分（21 分制）时提示技术暂停；决胜局还要换边
+  const ev=S.events[S.events.length-1];
+  if(CFG.sport==='badminton' && CFG.ptWin>=15 && ev && ev.setIndex===S.setNum
+     && S.pts[ev.p]===iv && S.pts[1-ev.p]<iv){
+    tags.push(sit.decider?`${iv} 分间歇 · 换边`:`${iv} 分间歇`);
+  }
+  const tone=sit.matchPoint!=null?'match':sit.gamePoint!=null?'game':(sit.deuce||sit.decider)?'tight':'';
+  return { text:tags.length?`${base} · ${tags.join(' · ')}`:base, tone };
+}
 function setNum(p,v){document.getElementById(p?'scoreB':'scoreA').textContent=v;}
 function setSub(p,v){document.getElementById(p?'subB':'subA').textContent=v;}
-function setPill(s){document.getElementById('statusPill').textContent=s;}
+function setPill(s,tone){const el=document.getElementById('statusPill');el.textContent=s;el.dataset.tone=tone||'';}
 function setDots(p,won,total){
   const el=document.getElementById(p?'setsB':'setsA');
   el.textContent=total>0?'●'.repeat(won)+'○'.repeat(total-won):'';
@@ -2569,7 +2829,10 @@ function saveMatch(){
     date: S.startTime || Date.now(),
     sport: CFG.sport,
     names: [...CFG.names],
-    rules: { ptWin:CFG.ptWin, setWin:CFG.setWin, totalSets:CFG.totalSets },
+    rules: { ptWin:CFG.ptWin, setWin:CFG.setWin, totalSets:CFG.totalSets,
+      ...((CFG.sport==='badminton'||CFG.sport==='tabletennis') ? { ptDeuce:CFG.ptDeuce, ptMax:CFG.ptMax } : {}) },
+    schema: 3,
+    ...((CFG.sport==='badminton'||CFG.sport==='tabletennis') ? { firstServer: S.firstServer ?? 0 } : {}),
     events: S.events,
     // 篮球没有 S.sets（用 S.score），避免 [...undefined] 报错
     sets:  CFG.sport==='tennis'?(S.setLog||[]):(S.sets?[...S.sets]:[]),
@@ -4048,8 +4311,25 @@ function openMatchupDetail(encodedKey){
   navTo('detail');
 }
 
+// 羽毛球 / 乒乓球：统一事件口径（手表记的是本局分，手机记的是全场累计分）并做逐球分析
+function analyzeRecordForDetail(r){
+  const SA=window.SBAnalytics;
+  if(!SA || !SA.RALLY_SPORTS.includes(r.sport)) return { r, an:null };
+  try{
+    const norm={...r, events:SA.normalizeEvents(r)};
+    return { r:norm, an:SA.analyzeRally(norm) };
+  }catch(e){
+    return { r, an:null };
+  }
+}
+
 function renderDetail(r){
   const body=document.getElementById('detailBody');
+  const analyzed=analyzeRecordForDetail(r);
+  r=analyzed.r;
+  const an=analyzed.an;
+  const PV=window.SBProView;
+  const pro=!!(an && PV);
   const names=r.names;
   const d=new Date(r.date);
   const dateStr=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
@@ -4058,10 +4338,22 @@ function renderDetail(r){
   let html='';
 
   // 头部
-  html+=`<div class="d-header">
+  if(pro){
+    const won=[0,0];
+    an.games.forEach(g=>{ if(g.winner===0||g.winner===1) won[g.winner]++; });
+    html+=PV.hero({
+      names, winner:r.winner,
+      games:an.games.map(g=>g.score),
+      major:`${won[0]} : ${won[1]}`,
+      meta:`${SPORT_LABELS[r.sport]||r.sport} · ${dateStr} · ${fmtDuration(r.duration)}`,
+    });
+    html+=buildInsightSummary(r,names,an);
+  } else {
+    html+=`<div class="d-header">
     <div class="d-names">${escapeHtml(names[0])}<span class="d-vs">vs</span>${escapeHtml(names[1])}</div>
     <div class="d-result">${escapeHtml(SPORT_LABELS[r.sport]||r.sport)} · ${dateStr} · ${fmtDuration(r.duration)}</div>
   </div>`;
+  }
 
   // 全场走势图
   const progChart=buildProgressionChart(r,setSections);
@@ -4078,6 +4370,11 @@ function renderDetail(r){
     </div>`;
   }
 
+  if(pro){
+    // 专业数据面板：技术统计、胜率走势、关键球、势头、分局拆解、实力推算、节奏
+    html+=`<div class="pv">${PV.render(an,names,{dark:colorMode!=='light'})}</div>`;
+    html+=buildPhaseSection(r,setSections);
+  } else {
   // 每局比分
   html+=`<div class="d-section"><div class="d-section-title">局分</div><div class="d-card">`;
   setSections.forEach((section)=>{
@@ -4114,6 +4411,7 @@ function renderDetail(r){
 
   // 节奏分析
   html+=buildPaceSection(r,setSections);
+  }
 
   // 挥拍统计
   if(r.swingCount>0){
@@ -4181,8 +4479,8 @@ function renderDetail(r){
   html+=`    </div>
     </div>
   </div>`;
-  // 洞察总结卡片（最下方）
-  html+=buildInsightSummary(r,names);
+  // 洞察总结卡片（最下方；专业面板已放在顶部）
+  if(!pro) html+=buildInsightSummary(r,names);
 
   html+=`<div class="detail-delete-wrap">
     <button class="detail-export-btn" onclick="exportSingleMatch(${r.id})">导出这条记录</button>
@@ -4192,6 +4490,23 @@ function renderDetail(r){
   body.innerHTML=html;
   body.scrollTop=0;
 }
+// 两人交手的累计技术对比（只统计羽毛球 / 乒乓球中场次最多的那项）
+function buildMatchupPro(data){
+  const SA=window.SBAnalytics, PV=window.SBProView;
+  if(!SA||!PV) return '';
+  try{
+    const counts={};
+    data.matches.forEach(r=>{ if(SA.RALLY_SPORTS.includes(r.sport)) counts[r.sport]=(counts[r.sport]||0)+1; });
+    const sp=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]?.[0];
+    if(!sp) return '';
+    const recs=data.matches.filter(r=>r.sport===sp);
+    const [n0,n1]=data.pairNames;
+    const pa=SA.playerProfile(recs,n0,sp), pb=SA.playerProfile(recs,n1,sp);
+    if(!pa||!pb||!pa.rallies) return '';
+    return `<div class="pv">${PV.profileCompare(pa,pb,[n0,n1])}</div>`;
+  }catch(e){ return ''; }
+}
+
 function renderMatchupDetail(data){
   const body=document.getElementById('detailBody');
   const [n0,n1]=data.pairNames;
@@ -4215,6 +4530,8 @@ function renderMatchupDetail(data){
       </div>
     </div>
   </div>`;
+
+  html+=buildMatchupPro(data);
 
   html+=`<div class="d-section">
     <div class="d-section-title">全部比赛</div>
@@ -4273,9 +4590,10 @@ function deleteCurrentDetail(){
 // ══════════════════════════════════════════
 // 规则引擎：三句话洞察总结
 // ══════════════════════════════════════════
-function buildInsightSummary(r, names) {
+function buildInsightSummary(r, names, an) {
   const evs = r.events || [];
   if (evs.length < 5) return '';
+  if (an) return buildProInsight(r, names, an);
   const w = r.winner;
   const wName = w != null ? escapeHtml(names[w]) : null;
 
@@ -4356,7 +4674,21 @@ function buildInsightSummary(r, names) {
   }
   if (!s3) s3 = '全场节奏平稳，前后半局差异不大。';
 
-  // ── 心率段（如果有数据）──
+  const hrHtml=buildInsightHR(r);
+
+  return `<div class="insight-card">
+    <div class="insight-title">比赛总结</div>
+    <div class="insight-sentences">
+      <p>${s1}</p>
+      ${s2 ? `<p>${s2}</p>` : ''}
+      <p>${s3}</p>
+    </div>
+    ${hrHtml}
+  </div>`;
+}
+
+// 比赛总结里的心率段（如果有数据）
+function buildInsightHR(r){
   let hrHtml='';
   const hrData=r.heartRateTimeline||[];
   if(hrData.length>=3){
@@ -4404,13 +4736,56 @@ function buildInsightSummary(r, names) {
       ${buildHRProgress(r)}`;
     }
   }
+  return hrHtml;
+}
 
+// 羽毛球 / 乒乓球的总结：按局内比分和胜率模型说清楚“怎么赢的、赢在哪”
+function buildProInsight(r, names, an){
+  const t=an.totals;
+  const w=r.winner===0||r.winner===1?r.winner:(t.points[0]>=t.points[1]?0:1);
+  const l=1-w;
+  const pc=x=>x==null?'—':Math.round(x*100)+'%';
+  const scoreStr=an.games.map(g=>`${g.score[0]}:${g.score[1]}`).join(' / ');
+  // 第一句：结果 + 格局（全部按局内比分）
+  const bestComeback=an.games.reduce((m,g)=>g.winner===w&&g.comeback>m.c?{c:g.comeback,i:g.index}:m,{c:0,i:0});
+  const deuceGames=an.games.filter(g=>g.deuce).length;
+  let shape='';
+  if(bestComeback.c>=5) shape=`，第${bestComeback.i}局曾落后 ${bestComeback.c} 分完成逆转`;
+  else if(deuceGames) shape=`，打出 ${deuceGames} 个平分局`;
+  else if(an.games.every(g=>g.winner===w) && an.games.every(g=>g.score[w]-g.score[l]>=6)) shape='，每局都赢 6 分以上，优势明显';
+  const s1=r.winner===0||r.winner===1
+    ? `${escapeHtml(names[w])} 以 ${scoreStr} 获胜${shape}。`
+    : `比分 ${scoreStr}${shape}。`;
+  // 第二句：胜负手——差距最大的那项技术指标
+  const cands=[];
+  const add=(label,a,b,fmt,min)=>{ if(a!=null&&b!=null&&(min==null||min)) cands.push({label,a,b,fmt,gap:a-b}); };
+  add('接发得分率',t.receiveRate[w],t.receiveRate[l],pc);
+  add('发球得分率',t.serveRate[w],t.serveRate[l],pc);
+  if(t.pressure.rallies>=4) add('高压分胜率',t.pressure.won[w]/t.pressure.rallies,t.pressure.won[l]/t.pressure.rallies,pc);
+  const gpw=t.gamePoints[w], gpl=t.gamePoints[l];
+  if(gpw.chances>=2&&gpl.chances>=1) add('局点兑现率',gpw.won/gpw.chances,gpl.won/gpl.chances,pc);
+  cands.sort((x,y)=>y.gap-x.gap);
+  let s2='';
+  if(cands.length && cands[0].gap>=0.05){
+    const c=cands[0];
+    s2=`胜负手在${c.label}：${escapeHtml(names[w])} ${c.fmt(c.a)}，${escapeHtml(names[l])} ${c.fmt(c.b)}。`;
+  } else if(t.share!=null){
+    s2=`双方每球得分率只差 ${Math.abs(Math.round((t.share-0.5)*200))} 个百分点，是一场接近的比赛，关键分决定了结果。`;
+  }
+  // 第三句：最关键的一球
+  let s3='';
+  const k=an.keyRallies[0];
+  if(k){
+    const before=k.p===0?k.wpBefore:1-k.wpBefore, after=k.p===0?k.wpAfter:1-k.wpAfter;
+    s3=`全场最关键的一球在第${k.game}局 ${k.a}:${k.b}，${escapeHtml(names[k.p])} 拿下后整场胜率从 ${pc(before)} 升到 ${pc(after)}。`;
+  }
+  const hrHtml=buildInsightHR(r);
   return `<div class="insight-card">
     <div class="insight-title">比赛总结</div>
     <div class="insight-sentences">
       <p>${s1}</p>
-      ${s2 ? `<p>${s2}</p>` : ''}
-      <p>${s3}</p>
+      ${s2?`<p>${s2}</p>`:''}
+      ${s3?`<p>${s3}</p>`:''}
     </div>
     ${hrHtml}
   </div>`;
@@ -4677,6 +5052,22 @@ function buildHistorySummary(all){
 // ══════════════════════════════════════════
 // 总览
 // ══════════════════════════════════════════
+// 等级分榜：羽毛球、乒乓球各算各的
+function buildOverviewElo(all){
+  const SA=window.SBAnalytics, PV=window.SBProView;
+  if(!SA||!PV) return '';
+  let out='';
+  try{
+    ['badminton','tabletennis'].forEach(sp=>{
+      const n=all.filter(r=>r.sport===sp&&(r.winner===0||r.winner===1)).length;
+      if(n<2) return;
+      const list=SA.computeElo(all,sp);
+      if(list.length>=2) out+=`<div class="pv pv-ov">${PV.eloBoard(list,`${SPORT_LABELS[sp]}等级分`)}</div>`;
+    });
+  }catch(e){ return ''; }
+  return out;
+}
+
 function buildOverview(all){
   if(!all.length) return '';
   const total = all.length;
@@ -4752,6 +5143,7 @@ function buildOverview(all){
     <div class="ov-card">${playerRows}</div>
     ${topPair&&topPair[1]>1?`<div class="ov-section-title">最常对阵</div>
     <div class="ov-card"><div class="ov-pair">${escapeHtml(topPair[0])}<span class="ov-pair-count">${topPair[1]}场</span></div></div>`:''}
+    ${buildOverviewElo(all)}
     <button class="ov-export-btn" onclick="exportHistory()">导出全部数据</button>
   `;
 }
@@ -5419,6 +5811,9 @@ function normalizeImportedMatch(record){
       pointMs:Math.max(0,toFiniteNumber(event.pointMs)),
       cumA:toFiniteNumber(event.cumA),
       cumB:toFiniteNumber(event.cumB),
+      srv:event.srv===0||event.srv===1?event.srv:undefined,
+      ga:event.ga==null?undefined:toFiniteNumber(event.ga),
+      gb:event.gb==null?undefined:toFiniteNumber(event.gb),
     };
   }).filter(Boolean):[];
   const heartRateTimeline=Array.isArray(record.heartRateTimeline)
@@ -5439,6 +5834,7 @@ function normalizeImportedMatch(record){
     hrPlayerIdx:Number.isInteger(record.hrPlayerIdx)&&[0,1].includes(record.hrPlayerIdx)?record.hrPlayerIdx:0,
     swingCount:Math.max(0,toFiniteNumber(record.swingCount)),
     calories:record.calories==null?undefined:Math.max(0,toFiniteNumber(record.calories)),
+    firstServer:record.firstServer===0||record.firstServer===1?record.firstServer:undefined,
   };
 }
 

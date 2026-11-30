@@ -14,7 +14,7 @@ const root = process.cwd();
 const outDir = path.join(root, "mobile-web");
 
 // root → mobile-web
-const filesRootToMobile = ["main.js", "manifest.json", "sw.js"];
+const filesRootToMobile = ["main.js", "manifest.json", "sw.js", "analytics.js", "proview.js"];
 const dirsRootToMobile = ["icons", "themes"];
 
 // mobile-web → root

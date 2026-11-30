@@ -38,6 +38,8 @@
       "main.js",
       "manifest.json",
       "sw.js",
+      "analytics.js",
+      "proview.js",
       "icons/**/*",
       "themes/**/*",
       "assets/**/*",
