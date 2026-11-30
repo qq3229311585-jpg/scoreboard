@@ -1,5 +1,5 @@
-const CACHE = 'scoreboard-v3';
-const ASSETS = ['/', '/index.html'];
+const CACHE = 'scoreboard-v4';
+const ASSETS = ['/', '/index.html', '/analytics.js', '/proview.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
