@@ -172,11 +172,11 @@
         if (!gameClosed) {
           if (a > b) ga++; else if (b > a) gb++;
         }
-        const lastGameWinner = a > b ? 0 : b > a ? 1 : prevWinner;
         game++;
         a = 0; b = 0;
         gameClosed = false;
-        if (rules.sport === 'tabletennis') gameFirstServer = lastGameWinner == null ? 1 - gameFirstServer : 1 - lastGameWinner;
+        // 乒乓球：每局首发球方轮换（与上一局谁赢无关）
+        if (rules.sport === 'tabletennis') gameFirstServer = 1 - gameFirstServer;
       }
       lastSet = si;
 
@@ -192,7 +192,8 @@
         srv = prevWinner == null ? first.srv : prevWinner;
       }
       if (i === 0 && rules.sport !== 'tabletennis' && !srvRecorded) srv = first.srv;
-      if (rules.sport === 'tabletennis' && i === 0 && srvRecorded) gameFirstServer = srv;
+      // 每局第一球如果记下了发球方，以记录为准校准本局首发
+      if (rules.sport === 'tabletennis' && srvRecorded && a === 0 && b === 0) gameFirstServer = srv;
 
       const before = { a, b, ga, gb };
       if (ev.p === 0) a++; else b++;

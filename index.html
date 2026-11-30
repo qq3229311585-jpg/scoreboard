@@ -2472,7 +2472,8 @@ let S=null, H=[];
 
 function mkState() {
   const now=Date.now();
-  const base={ winner:null, events:[], startTime:now, elapsedMs:0, pausedAt:null, sidesSwapped:false };
+  // matchStart 是本场比赛的固定身份/开赛时间；startTime 只是计时器当前这一段的起点（暂停恢复会改）
+  const base={ winner:null, events:[], matchStart:now, startTime:now, elapsedMs:0, pausedAt:null, sidesSwapped:false, resyncSeq:0 };
   const sp=CFG.sport;
   if(sp==='tennis')     return {...base,pts:[0,0],games:[0,0],sets:[0,0],setLog:[],serving:0,tb:false,tbPts:[0,0],setTimes:[now]};
   if(sp==='basketball') return {...base,score:[0,0],quarter:1};
@@ -2557,10 +2558,11 @@ function rallyPt(p) {
   if(!S.setScores) S.setScores=[];
   S.setScores.push([S.pts[0], S.pts[1]]);
   S.sets[w]++;
-  if(!S.setTimes) S.setTimes=[S.startTime];
+  if(!S.setTimes) S.setTimes=[matchStartOf(S)];
   S.setTimes.push(Date.now());
   if(S.sets[w]>=CFG.setWin){S.winner=w;return;}
-  const ns=CFG.sport==='tabletennis'?1-w:w;
+  // 乒乓球：每局首发球方轮换（上一局先发的人，下一局先接）；羽毛球：赢球方发球
+  const ns=CFG.sport==='tabletennis'?1-S.setServe:w;
   S.setNum++; S.pts=[0,0]; S.setServe=ns; S.serving=ns;
 }
 function checkRally(a,b) {
@@ -2581,17 +2583,18 @@ function tennisPt(p){
 function winGame(p){S.games[p]++;S.pts=[0,0];S.serving=1-S.serving;checkSet();}
 function checkSet(){
   const[ga,gb]=S.games;
-  if(ga===6&&gb===6){S.tb=true;S.tbPts=[0,0];return;}
+  if(ga===6&&gb===6){S.tb=true;S.tbPts=[0,0];S.tbServe=S.serving;return;}
   let w=-1;if(ga>=6&&ga-gb>=2)w=0;else if(gb>=6&&gb-ga>=2)w=1;if(w>=0)winSet(w);
 }
 function tbPt(p){
   S.tbPts[p]++;const tot=S.tbPts[0]+S.tbPts[1];
   if(tot===1||(tot>1&&(tot-1)%2===0))S.serving=1-S.serving;
-  const[ta,tb]=S.tbPts;if((ta>=7||tb>=7)&&Math.abs(ta-tb)>=2){S.tb=false;winSet(ta>tb?0:1);}
+  const[ta,tb]=S.tbPts;if((ta>=7||tb>=7)&&Math.abs(ta-tb)>=2){S.tb=false;S.serving=1-(S.tbServe??S.serving);winSet(ta>tb?0:1);}
+  // 抢七结束后，下一盘由抢七中先接发球的一方发球
 }
 function winSet(p){
   S.setLog.push([...S.games]);S.sets[p]++;S.games=[0,0];
-  if(!S.setTimes)S.setTimes=[S.startTime];S.setTimes.push(Date.now());
+  if(!S.setTimes)S.setTimes=[matchStartOf(S)];S.setTimes.push(Date.now());
   if(S.sets[p]>=CFG.setWin)S.winner=p;
 }
 
@@ -2700,6 +2703,9 @@ function syncPausedState(){
   const paused=isClockPaused();
   document.getElementById('gameScreen').classList.toggle('game-paused', paused);
 }
+function matchStartOf(st){
+  return Number((st&&(st.matchStart||st.startTime))||0);
+}
 function getElapsedMs(){
   if(!S) return 0;
   return S.elapsedMs + (S.pausedAt ? 0 : (Date.now()-S.startTime));
@@ -2794,7 +2800,7 @@ function ensureBasketballSetData(){
     prevB=last.cumB;
     return score;
   });
-  if(!S.setTimes || !S.setTimes.length) S.setTimes=[S.startTime];
+  if(!S.setTimes || !S.setTimes.length) S.setTimes=[matchStartOf(S)];
   while(S.setTimes.length < indexes.length + 1){
     S.setTimes.push(Date.now());
   }
@@ -2826,7 +2832,7 @@ function saveMatch(){
   if(CFG.sport==='basketball') ensureBasketballSetData();
   const record={
     id:   Date.now(),
-    date: S.startTime || Date.now(),
+    date: matchStartOf(S) || Date.now(),
     sport: CFG.sport,
     names: [...CFG.names],
     rules: { ptWin:CFG.ptWin, setWin:CFG.setWin, totalSets:CFG.totalSets,
@@ -2845,7 +2851,7 @@ function saveMatch(){
     hrProfileId: null,
     calories: null,
     swingCount: 0,
-    matchStartMs: S.startTime || Date.now(),
+    matchStartMs: matchStartOf(S) || Date.now(),
   };
   rememberWatchNames(record.names||[]);
   // 心率归属：归"已开启心率且名字在场上"的那个档案（不死盯激活档案）
@@ -2870,7 +2876,7 @@ function saveMatch(){
     S._saved=true; // 移到存档成功后再标记，防止报错时锁死
     // 异步拉取 HealthKit 心率作为兜底（Watch 直流时已有数据可跳过）
     const _matchId=record.id;
-    const _startMs=S.startTime||Date.now()-getElapsedMs();
+    const _startMs=matchStartOf(S)||Date.now()-getElapsedMs();
     const _endMs=Date.now();
     // 仅在该记心率（有归属）时才从 HealthKit 兜底拉取，避免给不该记的比赛补心率
     if(record.hrProfileId!=null && !record.heartRateTimeline.length) setTimeout(()=>fetchAndStoreHeartRate(_matchId,_startMs,_endMs),300);
@@ -3730,7 +3736,8 @@ function applyWatchRecordToCurrentMatchState(record) {
   const normalized = normalizeWatchRecord(record);
   if (!normalized || !S) return false;
 
-  S.startTime = Number(normalized.matchStartMs || S.startTime || Date.now());
+  // 只改比赛身份时间，不动计时器的 startTime（否则时钟会被拨回开赛时刻，重复计时）
+  S.matchStart = Number(normalized.matchStartMs || matchStartOf(S) || Date.now());
   S.events = Array.isArray(normalized.events) ? normalized.events : [];
 
   if (CFG.sport === 'basketball') {
@@ -3739,7 +3746,7 @@ function applyWatchRecordToCurrentMatchState(record) {
     const finalB = Number(lastEvent?.cumB ?? normalized.setScores?.reduce((sum, sc) => sum + Number(sc?.[1] || 0), 0) ?? 0);
     S.score = [finalA, finalB];
     S.setScores = Array.isArray(normalized.setScores) ? normalized.setScores.map(sc => [Number(sc?.[0] || 0), Number(sc?.[1] || 0)]) : [];
-    S.setTimes = Array.isArray(normalized.setTimes) ? normalized.setTimes.map(Number) : [S.startTime, Date.now()];
+    S.setTimes = Array.isArray(normalized.setTimes) ? normalized.setTimes.map(Number) : [matchStartOf(S), Date.now()];
     return true;
   }
 
@@ -3757,7 +3764,7 @@ function applyWatchRecordToCurrentMatchState(record) {
 
   S.sets = incomingSets || derivedSets;
   S.setScores = incomingSetScores;
-  S.setTimes = Array.isArray(normalized.setTimes) ? normalized.setTimes.map(Number) : [S.startTime, Date.now()];
+  S.setTimes = Array.isArray(normalized.setTimes) ? normalized.setTimes.map(Number) : [matchStartOf(S), Date.now()];
 
   if (CFG.sport === 'tennis') {
     S.setLog = incomingSetScores;
@@ -3769,6 +3776,25 @@ function applyWatchRecordToCurrentMatchState(record) {
     S.setNum = Math.max(1, incomingSetScores.length);
   }
   return true;
+}
+
+// 镜像赛（手机开局）在手表上结束时，手表只记得"手表上点的分"，手机上点的分不在它的事件里。
+// 手机这边的 S.events 包含两边的得分（手表的点击会通过控制消息在手机上再记一次），还带发球方，
+// 所以只要手机这场还在进行、且手机的事件不比手表少，就用手机的事件和每局比分，分析才完整。
+function mergeLiveEventsIntoWatchRecord(record) {
+  if (!record || typeof record !== 'object') return record;
+  if (currentScreen !== 'game' || !S || S.winner !== null) return record;
+  if (record.sport && record.sport !== CFG.sport) return record;
+  const watchEvents = Array.isArray(record.events) ? record.events : [];
+  const phoneEvents = Array.isArray(S.events) ? S.events : [];
+  if (!phoneEvents.length || phoneEvents.length < watchEvents.length) return record;
+  const merged = { ...record, events: phoneEvents.map(e => ({ ...e })), matchStartMs: matchStartOf(S) || record.matchStartMs };
+  if (CFG.sport === 'badminton' || CFG.sport === 'tabletennis') {
+    merged.schema = 3;
+    merged.firstServer = S.firstServer ?? 0;
+    merged.rules = { ...(record.rules || {}), ptWin: CFG.ptWin, setWin: CFG.setWin, totalSets: CFG.totalSets, ptDeuce: CFG.ptDeuce, ptMax: CFG.ptMax };
+  }
+  return merged;
 }
 
 function persistWatchMatchRecord(record) {
@@ -3791,7 +3817,7 @@ function persistWatchMatchRecord(record) {
     if (all.length>=280 && all.length<=300) maybeWarnHistoryNearLimit(all.length);
     if (all.length > 300) all.length = 300;
     localStorage.setItem('sb_history', JSON.stringify(all));
-    if (currentScreen === 'history') renderHistory();
+    if (currentScreen === 'history') renderHistoryList();
     if (currentScreen === 'detail' && currentDetailId === normalized.id) renderDetail(normalized);
     return true;
   } catch (e) {
@@ -3860,7 +3886,7 @@ function initWatchHR() {
     if (!watchFinishedListenerHandle) {
       watchFinishedListenerHandle = WatchPlugin.addListener('watchMatchFinished', data => {
         console.info('[Watch][JS] watchMatchFinished', data);
-        const rec = data?.record || data;
+        const rec = mergeLiveEventsIntoWatchRecord(data?.record || data);
         if (persistWatchMatchRecord(rec)) {
           console.info('[Watch] saved watch match record');
         }
@@ -3959,7 +3985,12 @@ async function syncWatchMatchState(force = false) {
     canUndo: H.length > 0,
     supportsMultiPoint: CFG.sport === 'basketball',
     elapsedSeconds: Math.max(0, Math.floor(getElapsedMs() / 1000)),
-    matchStartMs: Number(S?.startTime || 0),   // 比赛身份标识：手表用它区分"同一场"还是"新一场"，避免旧高分 max 残留
+    // 手表平时比分取 max(本地, 手机)；撤销/跨局时手机分数会变小，用 resyncSeq 告诉手表这次以手机为准
+    resyncSeq: Number(S?.resyncSeq || 0),
+    setScores: (CFG.sport === 'badminton' || CFG.sport === 'tabletennis') && Array.isArray(S?.setScores)
+      ? S.setScores.map(sc => [Number(sc?.[0] || 0), Number(sc?.[1] || 0)])
+      : [],
+    matchStartMs: matchStartOf(S),   // 比赛身份标识（固定不变，暂停/恢复不会改）：手表用它区分"同一场"还是"新一场"，避免旧高分 max 残留
   };
   const signature = JSON.stringify(payload);
   if (!force && signature === lastWatchStateSignature) return;
@@ -4051,7 +4082,7 @@ function finishMatchNow(silent){
     const sw=ptA>ptB?0:1;
     S.setScores=S.setScores||[];
     S.setScores.push([ptA,ptB]);
-    S.setTimes=S.setTimes||[S.startTime];
+    S.setTimes=S.setTimes||[matchStartOf(S)];
     S.setTimes.push(Date.now());
     S.sets[sw]++;
   }
@@ -4063,8 +4094,18 @@ function finishMatchNow(silent){
   if(!silent) alert('当前完全平分，不能直接结束比赛。');
   return false;
 }
-function menuUndo(){closeMenu();clearPendingScore(false);if(!H.length)return;S=H.pop();document.getElementById('overlay').hidden=true;render();}
-function menuReset(){closeMenu();clearPendingScore(false);if(!confirm('重置比赛？当前所有记分数据将清空，无法恢复。'))return;S=mkState();H=[];document.getElementById('overlay').hidden=true;render();}
+function menuUndo(){
+  closeMenu();clearPendingScore(false);
+  if(!H.length||!S)return;
+  if(S._saved)return; // 已存档的比赛不允许回退，避免重复存档
+  // 撤销只回退比分，不回退计时器；否则时钟会跳回上一分时刻、暂停状态也会错乱
+  const clock={ matchStart:S.matchStart, startTime:S.startTime, elapsedMs:S.elapsedMs, pausedAt:S.pausedAt, resyncSeq:S.resyncSeq||0 };
+  S=H.pop();
+  Object.assign(S, clock);
+  S.resyncSeq=(clock.resyncSeq||0)+1; // 通知手表：比分被撤销，需以手机为准（手表平时取较大值）
+  document.getElementById('overlay').hidden=true;render();
+}
+function menuReset(){closeMenu();clearPendingScore(false);if(!confirm('重置比赛？当前所有记分数据将清空，无法恢复。'))return;S=mkState();H=[];liveHRTimeline=[];document.getElementById('overlay').hidden=true;render();}
 function menuNextQuarter(){
   if(!S||S.winner!==null||CFG.sport!=='basketball')return;
   closeMenu();
@@ -4077,7 +4118,7 @@ function menuNextQuarter(){
       return;
     }
   }
-  if(!S.setTimes)S.setTimes=[S.startTime];
+  if(!S.setTimes)S.setTimes=[matchStartOf(S)];
   S.setTimes.push(Date.now());
   S.quarter=q+1;
   render();

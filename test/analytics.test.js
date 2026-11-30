@@ -87,6 +87,14 @@ describe('逐球重建', () => {
     const an2 = A.analyzeRally(rr);
     expect(an2.rallies.slice(20, 24).map(x => x.srv)).toEqual([0, 1, 0, 1]);
   });
+  it('乒乓球每局首发轮换，与上一局谁赢无关', () => {
+    // 第 1 局甲先发、乙 11:0 赢；第 2 局应由乙先发（不是"输方先发"）
+    const r = { sport: 'tabletennis', rules: { ptWin: 11, setWin: 2, totalSets: 3 }, names: ['甲', '乙'],
+      events: mkEvents('B'.repeat(11) + 'AAAA', { ptWin: 11, ptMax: 999 }), winner: 1 };
+    const an = A.analyzeRally(r);
+    expect(an.rallies[0].srv).toBe(0);
+    expect(an.rallies.slice(11, 15).map(x => x.srv)).toEqual([1, 1, 0, 0]);
+  });
 });
 
 describe('专业指标', () => {

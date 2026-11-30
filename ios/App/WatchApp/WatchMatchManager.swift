@@ -72,6 +72,8 @@ final class WatchMatchManager: ObservableObject {
     // 镜像赛身份标识（手机的 S.startTime）：用于区分"同一场/新一场/刚结束那场"，避免旧高分被 max 残留
     private var lastSeenPhoneMatchStartMs: Int = 0
     private var finishedPhoneMatchStartMs: Int = 0
+    // 手机撤销计数：手机每撤销一次 +1。变大说明手机比分被回退了，这一次要以手机为准（不能再取较大值）
+    private var lastPhoneResyncSeq: Int = 0
     private var periodIndex = 1
     private var ptWin = 21
     private var totalSets = 3
@@ -479,6 +481,7 @@ final class WatchMatchManager: ObservableObject {
                     print("[Watch][Match] applyPhoneState new match \(phoneStartMs)，重置本地状态")
                     self.resetScoreState()
                     self.lastSeenPhoneMatchStartMs = phoneStartMs
+                    self.lastPhoneResyncSeq = 0
                     self.finishedPhoneMatchStartMs = 0
                     self.lastResult = nil
                 }
@@ -501,18 +504,38 @@ final class WatchMatchManager: ObservableObject {
             self.isPaused = msg["isPaused"] as? Bool ?? false
             let trackWearer = self.shouldTrackWearer()
 
-            // 比分/局数/时间：max 对齐（核心）
+            // 比分/局数/时间：默认 max 对齐（核心）
             let phoneA = msg["teamAScore"] as? Int ?? 0
             let phoneB = msg["teamBScore"] as? Int ?? 0
-            self.teamAScore = max(self.teamAScore, phoneA)
-            self.teamBScore = max(self.teamBScore, phoneB)
             let phonePeriod = msg["periodIndex"] as? Int ?? self.periodIndex
-            self.periodIndex = max(self.periodIndex, phonePeriod)
-            if let phoneSW = msg["setWins"] as? [Int], phoneSW.count == 2 {
-                self.setWins = [
-                    max(self.setWins[0], phoneSW[0]),
-                    max(self.setWins[1], phoneSW[1])
-                ]
+            let phoneSW = msg["setWins"] as? [Int]
+            let phoneResyncSeq = msg["resyncSeq"] as? Int ?? 0
+            // 以手机为准的两种情况：
+            // 1) 手机撤销过（resyncSeq 变大）—— 手机比分变小是对的，max 会把撤销吃掉；
+            // 2) 羽毛球/乒乓球手机已进入下一局（局号比手表大）—— 新局比分从 0 开始，max 会留着上一局的高分。
+            let phoneUndid = phoneResyncSeq > self.lastPhoneResyncSeq
+            let phoneAhead = !self.supportsMultiPoint && self.sport != "tennis" && phonePeriod > self.periodIndex
+            if phoneUndid || phoneAhead {
+                self.lastPhoneResyncSeq = max(self.lastPhoneResyncSeq, phoneResyncSeq)
+                self.teamAScore = phoneA
+                self.teamBScore = phoneB
+                self.periodIndex = max(1, phonePeriod)
+                if let sw = phoneSW, sw.count == 2 { self.setWins = sw }
+                if let ss = msg["setScores"] as? [[Int]], !self.supportsMultiPoint, self.sport != "tennis" {
+                    self.setScores = ss.filter { $0.count == 2 }
+                }
+                self.trimEventsToCurrentState()
+                print("[Watch][Match] applyPhoneState resync from phone (undo=\(phoneUndid) ahead=\(phoneAhead))")
+            } else {
+                self.teamAScore = max(self.teamAScore, phoneA)
+                self.teamBScore = max(self.teamBScore, phoneB)
+                self.periodIndex = max(self.periodIndex, phonePeriod)
+                if let sw = phoneSW, sw.count == 2 {
+                    self.setWins = [
+                        max(self.setWins[0], sw[0]),
+                        max(self.setWins[1], sw[1])
+                    ]
+                }
             }
             let phoneElapsed = msg["elapsedSeconds"] as? Int ?? 0
             self.elapsedSeconds = max(self.elapsedSeconds, phoneElapsed)
@@ -534,6 +557,21 @@ final class WatchMatchManager: ObservableObject {
             self.workoutManager?.start(sport: self.sport, trackHR: trackWearer)
             self.updateAudioGate(trackWearer: trackWearer)
         }
+    }
+
+    /// 手机撤销后，把手表事件里"已经不存在的分"去掉，免得结束时把撤销掉的分也交上去。
+    private func trimEventsToCurrentState() {
+        while let last = matchEvents.last {
+            let beyondPeriod = last.setIndex > periodIndex
+            let samePeriodTooHigh = last.setIndex == periodIndex
+                && (last.cumA > teamAScore || last.cumB > teamBScore)
+            if beyondPeriod || samePeriodTooHigh {
+                matchEvents.removeLast()
+            } else {
+                break
+            }
+        }
+        lastEventElapsedMs = matchEvents.last?.elapsedMs ?? 0
     }
 
     private func shouldTrackWearer() -> Bool {
